@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AF Education AI</title>
+    <style>
+        :root {
+            --bg-color: #0a0a12;
+            --chat-bg: #13131f;
+            --neon-blue: #00f3ff;
+            --neon-purple: #bc13fe;
+            --rainbow-grad: linear-gradient(45deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #8b00ff);
+            --text-color: #e0e0e0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* App Header */
+        header {
+            text-align: center;
+            padding: 15px;
+            background: #000;
+            border-bottom: 2px solid transparent;
+            border-image: var(--rainbow-grad) 1;
+            box-shadow: 0 0 15px var(--neon-purple);
+            z-index: 10;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            background: var(--rainbow-grad);
+            -webkit-background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            margin-bottom: 5px;
+        }
+
+        .dev-name { font-size: 0.75rem; color: #888; letter-spacing: 1px; }
+        .dev-name span { color: var(--neon-blue); text-shadow: 0 0 5px var(--neon-blue); }
+
+        /* Chat Area */
+        #chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .user-msg {
+            align-self: flex-end;
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+            border-bottom-right-radius: 2px;
+        }
+
+        .ai-msg {
+            align-self: flex-start;
+            background: rgba(188, 19, 254, 0.1);
+            border: 1px solid var(--neon-purple);
+            box-shadow: 0 0 10px rgba(188, 19, 254, 0.3);
+            border-bottom-left-radius: 2px;
+        }
+
+        .msg-image { max-width: 100%; border-radius: 8px; margin-bottom: 10px; border: 1px solid #444; }
+
+        /* Message Action Buttons */
+        .msg-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+            justify-content: flex-end;
+        }
+        .msg-actions button {
+            background: transparent;
+            border: 1px solid #555;
+            color: #ccc;
+            padding: 4px 8px;
+            font-size: 0.75rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .msg-actions button:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+
+        /* Input Area */
+        #input-area {
+            background: var(--chat-bg);
+            padding: 15px;
+            border-top: 1px solid var(--neon-purple);
+            box-shadow: 0 -5px 15px rgba(188, 19, 254, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #image-preview {
+            display: none;
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--neon-blue);
+        }
+
+        .input-row { display: flex; gap: 10px; align-items: center; }
+
+        textarea {
+            flex: 1;
+            background: #000;
+            color: #fff;
+            border: 1px solid #444;
+            border-radius: 10px;
+            padding: 10px;
+            resize: none;
+            height: 50px;
+            font-size: 0.95rem;
+            transition: 0.3s;
+        }
+        textarea:focus { outline: none; border-color: var(--neon-blue); box-shadow: 0 0 10px var(--neon-blue); }
+
+        .btn-group { display: flex; gap: 8px; justify-content: space-between; align-items: center;}
+        
+        .icon-btn {
+            background: #222;
+            border: none;
+            color: #fff;
+            font-size: 1.2rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: 0.3s;
+            border: 1px solid #444;
+        }
+        .icon-btn:hover { background: #333; border-color: var(--neon-purple); box-shadow: 0 0 10px var(--neon-purple); }
+
+        #send-btn {
+            background: var(--rainbow-grad);
+            border: none;
+            color: #fff;
+            font-weight: bold;
+            padding: 0 20px;
+            height: 40px;
+            border-radius: 20px;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+        }
+        #send-btn:active { transform: scale(0.95); }
+
+        .loading { font-style: italic; color: var(--neon-blue); font-size: 0.9rem; text-align: center; display: none; }
+        
+        /* Scrollbar styles */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: var(--neon-purple); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>AF Education AI</h1>
+        <div class="dev-name">Developed by <span>AppForge Studio</span> (NextGen Tech)</div>
+    </header>
+
+    <div id="chat-box">
+        <div class="message ai-msg">
+            Hello! I am AF Education AI. I can help you with Bengali, English, Math, Physics, Chemistry, HTML, CSS, JavaScript, Python, Biology, and more. Upload an image or type a question to begin!
+        </div>
+    </div>
+    
+    <div class="loading" id="loading-indicator">AF Education AI is thinking...</div>
+
+    <div id="input-area">
+        <img id="image-preview" src="" alt="Preview">
+        <div class="input-row">
+            <textarea id="user-input" placeholder="Ask your question here..."></textarea>
+            <button id="send-btn">Send</button>
+        </div>
+        <div class="btn-group">
+            <div style="display: flex; gap: 8px;">
+                <button class="icon-btn" id="mic-btn" title="Microphone">🎤</button>
+                <button class="icon-btn" id="cam-btn" title="Upload Image">📷</button>
+                <button class="icon-btn" id="paste-btn" title="Paste Text">📋</button>
+            </div>
+            <button class="icon-btn" id="history-btn" title="Clear History">🗑️</button>
+            <input type="file" id="file-input" accept="image/*" style="display: none;">
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = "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";
+        const MODEL = "google/gemma-4-26b-a4b-it:free";
+        const API_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const micBtn = document.getElementById('mic-btn');
+        const camBtn = document.getElementById('cam-btn');
+        const fileInput = document.getElementById('file-input');
+        const pasteBtn = document.getElementById('paste-btn');
+        const historyBtn = document.getElementById('history-btn');
+        const imagePreview = document.getElementById('image-preview');
+        const loadingIndicator = document.getElementById('loading-indicator');
+
+        let chatHistory = JSON.parse(localStorage.getItem('af_chat_history')) || [];
+        let currentImageBase64 = null;
+
+        // Load History on Startup
+        function loadHistory() {
+            chatHistory.forEach(msg => {
+                if(msg.role !== "system") {
+                    let content = typeof msg.content === 'string' ? msg.content : extractTextFromMultimodal(msg.content);
+                    let img = extractImageFromMultimodal(msg.content);
+                    appendMessage(msg.role === 'user' ? 'You' : 'AF Education AI', content, msg.role, false, img);
+                }
+            });
+            scrollToBottom();
+        }
+
+        function extractTextFromMultimodal(contentArray) {
+            if(!Array.isArray(contentArray)) return contentArray;
+            let textObj = contentArray.find(item => item.type === 'text');
+            return textObj ? textObj.text : '';
+        }
+
+        function extractImageFromMultimodal(contentArray) {
+            if(!Array.isArray(contentArray)) return null;
+            let imgObj = contentArray.find(item => item.type === 'image_url');
+            return imgObj ? imgObj.image_url.url : null;
+        }
+
+        function saveHistory() {
+            localStorage.setItem('af_chat_history', JSON.stringify(chatHistory));
+        }
+
+        function scrollToBottom() {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Add Message to UI
+        function appendMessage(sender, text, role, animate = false, imageUrl = null) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role === 'user' ? 'user-msg' : 'ai-msg'}`;
+            
+            let htmlContent = '';
+            if (imageUrl) {
+                htmlContent += `<img src="${imageUrl}" class="msg-image" alt="Uploaded Image">`;
+            }
+            if (text) {
+                // Convert simple line breaks to HTML br
+                htmlContent += `<div>${text.replace(/\\n/g, '<br>')}</div>`;
+            }
+
+            // Add action buttons for AI
+            if (role === 'ai') {
+                htmlContent += `
+                    <div class="msg-actions">
+                        <button onclick="readAloud(this)">Read 🔊</button>
+                        <button onclick="copyText(this)">Copy 📋</button>
+                    </div>
+                `;
+            }
+
+            msgDiv.innerHTML = htmlContent;
+            chatBox.appendChild(msgDiv);
+            scrollToBottom();
+        }
+
+        // Camera / Image Upload Logic
+        camBtn.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    currentImageBase64 = e.target.result;
+                    imagePreview.src = currentImageBase64;
+                    imagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Paste Logic
+        pasteBtn.addEventListener('click', async () => {
+            try {
+                const text = await navigator.clipboard.readText();
+                userInput.value += text;
+            } catch (err) {
+                alert("Please allow clipboard permissions or paste manually.");
+            }
+        });
+
+        // Speech to Text (Microphone)
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            micBtn.addEventListener('click', () => {
+                micBtn.style.color = "var(--neon-purple)";
+                recognition.start();
+            });
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                userInput.value += (userInput.value ? ' ' : '') + transcript;
+                micBtn.style.color = "#fff";
+            };
+            
+            recognition.onerror = () => { micBtn.style.color = "#fff"; };
+            recognition.onend = () => { micBtn.style.color = "#fff"; };
+        } else {
+            micBtn.style.opacity = '0.5';
+            micBtn.title = "Microphone not supported in this browser";
+        }
+
+        // Text to Speech (Read)
+        window.readAloud = function(btn) {
+            const textToRead = btn.parentElement.previousElementSibling.innerText;
+            const utterance = new SpeechSynthesisUtterance(textToRead);
+            window.speechSynthesis.cancel(); // Stop current speech if any
+            window.speechSynthesis.speak(utterance);
+        };
+
+        // Copy Text
+        window.copyText = function(btn) {
+            const textToCopy = btn.parentElement.previousElementSibling.innerText;
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                let originalText = btn.innerHTML;
+                btn.innerHTML = "Copied! ✔";
+                setTimeout(() => { btn.innerHTML = originalText; }, 2000);
+            });
+        };
+
+        // Clear History
+        historyBtn.addEventListener('click', () => {
+            if(confirm("Are you sure you want to clear chat history?")) {
+                chatHistory = [];
+                localStorage.removeItem('af_chat_history');
+                chatBox.innerHTML = '<div class="message ai-msg">History cleared. How can I help you today?</div>';
+            }
+        });
+
+        // Send Message Logic
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text && !currentImageBase64) return;
+
+            // Prepare content array (handles multimodal standard for APIs)
+            let userContent = [];
+            if (currentImageBase64) {
+                userContent.push({ type: "image_url", image_url: { url: currentImageBase64 } });
+            }
+            if (text) {
+                userContent.push({ type: "text", text: text });
+            }
+
+            // Append to UI
+            appendMessage('You', text, 'user', true, currentImageBase64);
+            
+            // Append to History
+            const newMessage = { role: "user", content: userContent };
+            chatHistory.push(newMessage);
+            
+            // Clean up input
+            userInput.value = '';
+            currentImageBase64 = null;
+            imagePreview.style.display = 'none';
+            fileInput.value = '';
+            
+            loadingIndicator.style.display = 'block';
+            scrollToBottom();
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${API_KEY}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: chatHistory
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.choices && data.choices.length > 0) {
+                    const aiText = data.choices[0].message.content;
+                    appendMessage('AF Education AI', aiText, 'ai', true);
+                    chatHistory.push({ role: "assistant", content: aiText });
+                    saveHistory();
+                } else {
+                    appendMessage('AF Education AI', 'Error: Received unexpected response from the API.', 'ai');
+                }
+            } catch (error) {
+                appendMessage('AF Education AI', 'Connection Error: Unable to reach the AI server.', 'ai');
+                console.error(error);
+            } finally {
+                loadingIndicator.style.display = 'none';
+                scrollToBottom();
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Initialize
+        if(chatHistory.length > 0) {
+            loadHistory();
+        } else {
+            // Optional system prompt for context
+            chatHistory.push({
+                role: "system",
+                content: "You are AF Education AI, developed by AppForge Studio and NextGen Tech Studio. You help users solve problems in Bengali, English, Math, Physics, Chemistry, HTML, CSS, JavaScript, Python, Biology, etc. Keep answers clean, educational, and accurate."
+            });
+        }
+    </script>
+</body>
+</html>
